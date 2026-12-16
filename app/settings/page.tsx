@@ -17,7 +17,6 @@ export default function SettingsPage() {
   const [image, setImage] = useState('');
   const [bio, setBio] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -49,7 +48,6 @@ export default function SettingsPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrors([]);
-    setNotice('');
     setBusy(true);
     try {
       const payload: Record<string, string> = {
@@ -93,7 +91,6 @@ export default function SettingsPage() {
       </div>
       <div className="panel settings-panel">
         <ErrorList messages={errors} />
-        {notice ? <p className="form-notice">{notice}</p> : null}
         <form onSubmit={handleSubmit} className="form-stack">
           <div className="field">
             <label htmlFor="settings-image">Profile image URL</label>

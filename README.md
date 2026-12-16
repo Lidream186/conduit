@@ -25,6 +25,12 @@ Conduit 是一个类似 Medium 的发布社区：注册登录、写文章、加�
 
 <img src="docs/screenshots/home-mobile.png" alt="移动端首页" width="320" />
 
+**配套材料**
+
+- [一周带练手册](docs/LEARNING.md)：每天读什么、做什么、如何验收，含 Day 1 链路讲解与参考答案
+- [面试拷打手册](docs/INTERVIEW.md)：三分钟项目介绍、24 道问题与答题骨架、白板题
+- [2 分钟演示脚本](docs/DEMO_SCRIPT.md)：录屏分镜与口播稿
+
 ## 功能
 
 - 注册、登录、退出，JWT + httpOnly Cookie 会话；同时兼容 `Authorization: Token <jwt>` 供 API 客户端使用
@@ -213,7 +219,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 - **D4**：接入官方 E2E，修掉严格选择器冲突、登出重定向竞态、导航与分页边界
 - **D5**：关键词搜索、编辑器草稿自动保存、错误/加载/空状态、移动端响应式
 - **D6**：Vitest 单元/API 测试、GitHub Actions、README、演示截图、部署配置
-- **D7**：待办：线上部署、2 分钟演示视频、面试问答与简历投递
+- **D7**：待办：账号授权后的线上部署、演示视频录制、带练与模拟面试
 
 ## 简历写法
 

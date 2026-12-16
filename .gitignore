@@ -14,3 +14,5 @@ e2e-report/
 .env.*.local
 *.log
 *.tsbuildinfo
+next-env.d.ts
+AGENTS.md

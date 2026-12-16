@@ -42,19 +42,7 @@ export async function listComments(
   }));
 }
 
-export async function findComment(commentId: number, articleId: number) {
-  const [row] = await db
-    .select({ id: comments.id, authorId: comments.authorId })
-    .from(comments)
-    .where(eq(comments.id, commentId))
-    .limit(1);
-  if (!row || row.authorId === undefined) return null;
-  // Article ownership is checked separately by the caller for a precise 404.
-  void articleId;
-  return row;
-}
-
-export async function commentWithAuthor(commentId: number, viewerId: number | null): Promise<Comment | null> {
+export async function commentWithAuthor(commentId: number): Promise<Comment | null> {
   const [row] = await db
     .select({
       id: comments.id,
@@ -84,4 +72,3 @@ export async function commentWithAuthor(commentId: number, viewerId: number | nu
     },
   };
 }
-

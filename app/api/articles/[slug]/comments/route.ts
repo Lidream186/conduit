@@ -46,7 +46,6 @@ export async function POST(
       updatedAt: now,
     })
     .returning({ id: comments.id });
-  const comment = await commentWithAuthor(created.id, viewer.id);
+  const comment = await commentWithAuthor(created.id);
   return NextResponse.json({ comment }, { status: 201 });
 }
-

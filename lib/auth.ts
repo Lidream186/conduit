@@ -70,26 +70,29 @@ export function setSessionCookie(
   token: string,
   request: NextRequest,
 ): void {
-  const forwardedProto = request.headers.get('x-forwarded-proto');
-  const secure =
-    forwardedProto === 'https' || (!forwardedProto && request.nextUrl.protocol === 'https:');
   response.cookies.set({
     name: AUTH_COOKIE,
     value: token,
     httpOnly: true,
     sameSite: 'lax',
-    secure,
+    secure: isSecureRequest(request),
     path: '/',
     maxAge: TOKEN_TTL_SECONDS,
   });
 }
 
-export function clearSessionCookie(response: NextResponse): void {
+function isSecureRequest(request: NextRequest): boolean {
+  const forwardedProto = request.headers.get('x-forwarded-proto');
+  return forwardedProto === 'https' || (!forwardedProto && request.nextUrl.protocol === 'https:');
+}
+
+export function clearSessionCookie(response: NextResponse, request: NextRequest): void {
   response.cookies.set({
     name: AUTH_COOKIE,
     value: '',
     httpOnly: true,
     sameSite: 'lax',
+    secure: isSecureRequest(request),
     path: '/',
     maxAge: 0,
   });
