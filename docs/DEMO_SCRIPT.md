@@ -55,7 +55,7 @@
 
 口播：
 
-> 项目本地有 15 个 Vitest 单元/API 测试；同时接入 RealWorld 官方 E2E 套件，fullstack 模式下 75 个通过、0 失败。部署使用 Vercel + Turso，线上地址是……
+> 项目本地有 15 个 Vitest 单元/API 测试；同时接入 RealWorld 官方 E2E 套件，fullstack 模式下 75 个通过、0 失败。线上已部署到 Netlify + Turso，地址是 conduit-lidream186.netlify.app。
 
 ## 录制前检查
 
@@ -63,4 +63,3 @@
 - 已确认线上地址可打开（如果这次要展示部署）。
 - 录屏里不出现个人邮箱/密码管理器/无关窗口。
 - 语速控制在 2 分钟内；先念一遍口播计时。
-

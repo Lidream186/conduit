@@ -7,7 +7,7 @@
 > Conduit 是一个按 RealWorld 官方规范实现的技术写作社区。用户可以注册登录、发布带标签的文章、评论、点赞、关注作者，并在首页切换全局 Feed 和自己关注的人的 Feed。  
 > 技术栈是 Next.js App Router + TypeScript，数据库访问用 Drizzle ORM，本地是 SQLite，线上准备接 Turso；测试用 Vitest 和官方 RealWorld Playwright E2E 套件。  
 > 我做了几个比较关键的设计：第一，鉴权用 JWT 放在 httpOnly Cookie 里，浏览器脚本读不到，同时 API 也兼容 RealWorld 规定的 Token 请求头；第二，点赞和关注用唯一索引加幂等写入，避免重复数据；第三，文章列表接口按规范不返回正文，分页、标签、作者、点赞筛选都在服务端做。  
-> 目前本地验收结果是类型检查通过、15 个 Vitest 测试通过，官方 E2E 75 个用例通过、0 失败，65 个跳过的都是 fullstack 模式下不适用的 SPA/外部 API 用例。
+> 目前本地验收结果是类型检查通过、15 个 Vitest 测试通过，官方 E2E 75 个用例通过、0 失败，65 个跳过的都是 fullstack 模式下不适用的 SPA/外部 API 用例；线上已部署到 Netlify + Turso，并通过生产冒烟验证。
 
 追问时的落点：不要只背技术名，要能说出“为什么”和“哪里验证”。
 
@@ -147,10 +147,11 @@
 
 **Q21 ★：为什么线上不能用本地 SQLite？Turso 解决什么？**
 
-- Vercel 的 serverless 实例文件系统是临时且不同实例不共享的，本地 `data/conduit.db` 不能作为持久化存储。
+- Netlify/Vercel 这类 serverless 平台的实例文件系统是临时且不同实例不共享的，本地 `data/conduit.db` 不能作为持久化存储。
 - Turso 提供 libSQL（SQLite 兼容）远程数据库，保留 SQLite 的使用方式和 SQL 语法，同时解决跨实例共享与持久化。
 - 环境变量用 `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`，本地仍可继续用文件数据库；代码通过 `@libsql/client` 统一访问。
-- 首次请求会建表并写入演示数据；生产应改成显式 migration 并关闭自动种子。
+- 实际部署用的是 **Netlify + Turso**：GitHub `main` 推送后由 Netlify 云端构建并部署，Turso 库在 `aws-ap-northeast-1`。当前库已建表并写入种子数据；首次请求有自动建表/种子兜底，但生产应改成显式 migration 并关闭自动种子。
+- 补充真实经历：最初尝试 Vercel，但新账号登录被手机号验证卡住（收不到短信验证码）；本机 Windows 上执行 Netlify 本地构建又遇到 Next standalone 符号链接的 EPERM，改成 Netlify 连接 GitHub 后在 Linux 云端构建成功。这些是部署链路问题，不是业务代码问题。
 
 **Q22：如果用户涨到 10 万，瓶颈会在哪里？**
 
@@ -181,4 +182,3 @@
 2. 7 张表关系图，标出主键、唯一索引、外键。
 3. 写一条 SQL：查当前用户关注的人的文章，按时间倒序分页。
 4. 设计一个“收藏夹”功能的表和 API，要求不重复收藏、可以取消。
-

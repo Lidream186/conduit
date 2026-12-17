@@ -135,8 +135,10 @@
 | Day 3 | 关系建模与权限 | 7 张表、`articles.ts`、评论/点赞/关注接口 | 新增一条 API 集成测试，覆盖“非作者不能删除”的 403 | 能解释为什么需要唯一索引、为什么手动删关联表 |
 | Day 4 | 测试体系 | `tests/`、`e2e/`、`playwright.config.ts`、CI | 读懂并修改一个 Vitest 用例；挑选一个官方 E2E 用例讲清它断言什么 | 能解释 75 通过 / 65 跳过 / 0 失败 |
 | Day 5 | 搜索、草稿与安全 | `SearchView`、`EditorScreen`、`lib/http.ts`、`lib/format.ts` | 给关键词搜索加最小长度限制和对应测试 | 知道 `INSTR` 搜索的局限，能说出 FTS5 方案 |
-| Day 6 | 部署与运维 | `.env.example`、README 部署章节、CI、Turso | 你用 Vercel/Turso 授权，我们上线并配置环境变量 | 线上地址可访问，注册/发文章可用 |
+| Day 6 | 部署与运维 | `.env.example`、README 部署章节、CI、Turso | 用 GitHub 登录 Netlify/Turso，配置环境变量并上线 | 线上地址可访问，注册/发文章可用 |
 | Day 7 | 模拟面试与包装 | 全部 | 30 分钟白板面试 + 3 分钟演示视频 + 简历定稿 | 10 个问题答出 8 个以上 |
+
+> 部署已在交付阶段实际完成：线上地址 <https://conduit-lidream186.netlify.app>。带练到 Day 6 时会复盘这次部署的真实过程：Vercel 手机号验证收不到短信 → 改用 Netlify；Windows 本地 Netlify 构建因符号链接权限失败 → 让 Netlify 在 Linux 云端构建；Turso 建库后先 `db:seed` 再跑生产冒烟。
 
 ## 4. 源码地图（按问题找文件）
 
@@ -161,7 +163,7 @@
 ### 必须能解释的三个取舍
 
 - **Cookie vs localStorage**：Cookie + httpOnly 降低 XSS 窃取风险；localStorage 方便 SPA，但可被脚本读取。本项目浏览器用 Cookie，同时兼容 RealWorld 的 Token 请求头。
-- **SQLite/Turso vs Postgres**：SQLite 单文件、零运维、适合单区和中小数据量；Vercel 的临时文件系统不能存本地 SQLite，所以线上用 Turso/libSQL；数据量或并发继续增长时可迁移 Postgres。
+- **SQLite/Turso vs Postgres**：SQLite 单文件、零运维、适合单区和中小数据量；Netlify/Vercel 等 serverless 平台的临时文件系统不能存本地 SQLite，所以线上用 Turso/libSQL；数据量或并发继续增长时可迁移 Postgres。
 - **关键词搜索 vs FTS5**：当前用 `INSTR(lower(...), keyword)` 做子串匹配，简单、可直接用 SQLite，但大数据量下无法利用全文索引；下一步可以建 FTS5 虚表或改用外部搜索引擎。
 
 ## 5. 最后自测：这 10 个问题能不看代码答吗？
@@ -175,6 +177,6 @@
 7. 为什么 `AuthProvider` 要在浏览器启动时调用 `/api/user`？
 8. Vitest 和 Playwright 分别应该测什么？
 9. 官方 E2E 的 65 个跳过代表测试失败吗？为什么？
-10. 为什么本地 SQLite 不能直接放到 Vercel？Turso 解决了哪一层问题？
+10. 为什么本地 SQLite 不能直接放到 Netlify/Vercel 这类 serverless 平台？Turso 解决了哪一层问题？
 
 答不出来的题目就是接下来要重点补的地方。把 Day 1 的请求记录和三个问题答案发给我，我们就从你观察到的现象开始拆代码。

@@ -1,7 +1,11 @@
 # Conduit
 
 > 按 [RealWorld 官方规范](https://github.com/realworld-apps/realworld) 从 0 实现的全栈技术写作社区。  
-> Next.js App Router · TypeScript · Drizzle ORM · SQLite / libSQL (Turso) · Playwright · GitHub Actions
+> Next.js App Router · TypeScript · Drizzle ORM · SQLite / libSQL (Turso) · Netlify · Playwright · GitHub Actions
+
+**在线演示：** <https://conduit-lidream186.netlify.app>  
+**GitHub：** [Lidream186/conduit](https://github.com/Lidream186/conduit)  
+**CI：** [![CI](https://github.com/Lidream186/conduit/actions/workflows/ci.yml/badge.svg)](https://github.com/Lidream186/conduit/actions/workflows/ci.yml)
 
 Conduit 是一个类似 Medium 的发布社区：注册登录、写文章、加标签、评论、关注作者、点赞，以及只看你关注的人的 Feed。项目不依赖“下载一个成品改名字”，所有页面、REST API、数据库模型和测试接入均为本项目自行实现。
 
@@ -13,7 +17,7 @@ Conduit 是一个类似 Medium 的发布社区：注册登录、写文章、加�
 - **官方验收标准**：接入 RealWorld 官方 Playwright E2E 套件（`fullstack` 模式），不是自己写几个“成功”断言。
 - **真实业务建模**：7 张关系表、唯一索引、外键级联、JWT 会话、资源归属权限、重复标题 slug 去重、幂等写入。
 - **可展示的加分功能**：关键词搜索、编辑器草稿自动保存/刷新恢复、响应式移动端布局。
-- **工程化**：TypeScript 严格模式、Vitest 单元与 API 集成测试、GitHub Actions、Drizzle 配置、托管数据库（Turso）与 Vercel 部署路径。
+- **工程化**：TypeScript 严格模式、Vitest 单元与 API 集成测试、GitHub Actions、Drizzle 配置、Turso 托管数据库与 Netlify 云端部署。
 
 ## 页面预览
 
@@ -58,6 +62,7 @@ Conduit 是一个类似 Medium 的发布社区：注册登录、写文章、加�
 | 校验 | 手写校验器 + 明确错误字段 | 精确返回 `{"errors": {"field": [...]}}` |
 | 测试 | Vitest、Playwright（官方 E2E） | 单元/API 集成 + 真实浏览器流程 |
 | CI | GitHub Actions | typecheck → unit → build → E2E |
+| 部署 | Netlify + GitHub + Turso | 推送到 main 自动云端构建，数据库使用托管 libSQL |
 
 ## 架构
 
@@ -114,13 +119,21 @@ npm run build
 npm run test:e2e:run   # 官方 RealWorld Playwright E2E
 ```
 
-本机验收结果（2026-12-16）：
+本机验收结果（2026-12-16，最新代码）：
 
 | 检查 | 结果 |
 | --- | --- |
 | TypeScript 严格类型检查 | 通过 |
 | Vitest | 15 个测试全部通过（2 个文件） |
 | RealWorld 官方 Playwright E2E（fullstack 模式） | **75 通过 / 0 失败 / 65 跳过** |
+
+线上验收（2026-12-17）：
+
+| 检查 | 结果 |
+| --- | --- |
+| GitHub Actions CI | 通过（typecheck → Vitest → build → 官方 E2E） |
+| 线上健康检查 | `/api/health` 200；`/api/tags` 返回 4 篇文章的 12 个标签 |
+| 线上真实浏览器冒烟 | 登录、发文章并删除、评论增删、点赞/取消、关注/取关、搜索、草稿恢复全部通过 |
 
 说明：
 
@@ -174,42 +187,37 @@ conduit/
 └─ playwright.config.ts
 ```
 
-## 部署：Vercel + Turso
+## 部署：Netlify + Turso（已上线）
 
-线上演示需要你的 Vercel 与 Turso 账号授权。代码和配置已准备就绪，按下面步骤约 5 分钟可上线：
+**线上地址：** <https://conduit-lidream186.netlify.app>  
+**部署链路：** GitHub `main` → Netlify 云端构建（自动启用 Next.js Runtime）→ Serverless Functions → Turso（libSQL）  
+**数据库：** Turso 免费库 `conduit`（libSQL 引擎，`aws-ap-northeast-1`），首次初始化已建 7 张表并写入 4 个演示用户/4 篇文章
 
-1. 在 Turso 创建数据库：
+> 为什么不是 Vercel：Vercel 新账号登录被手机号验证阻塞（收不到国际短信验证码），因此部署改用 Netlify。两者的 Next.js Route Handlers 代码不需要改动。
 
-   ```bash
-   turso auth login
-   turso db create conduit
-   turso db show conduit --url
-   turso db tokens create conduit
-   ```
+### 环境变量（Netlify → Project configuration → Environment variables）
 
-2. 把仓库推到 GitHub，在 Vercel 中 Import Project（Framework 选 Next.js）。
-3. 在 Vercel 项目 Environment Variables 中设置：
+| 变量 | 说明 |
+| --- | --- |
+| `TURSO_DATABASE_URL` | Turso 数据库地址，形如 `libsql://conduit-xxx.turso.io` |
+| `TURSO_AUTH_TOKEN` | Turso 数据库读写令牌 |
+| `JWT_SECRET` | 至少 32 字节的随机字符串 |
+| `NODE_VERSION` | `24`（与本地和 CI 保持一致） |
 
-   ```text
-   TURSO_DATABASE_URL = libsql://...
-   TURSO_AUTH_TOKEN   = ...
-   JWT_SECRET         = 至少 32 字节的随机字符串
-   ```
+**注意**：生产环境不要同时设置 `DATABASE_URL=file:./data/conduit.db`，代码会优先读取 `DATABASE_URL`，导致 serverless 函数尝试访问临时文件系统。
 
-   也支持 `DATABASE_URL` / `DATABASE_AUTH_TOKEN` 这两个名字（二选一）。
+### 复现上线时
 
-4. Deploy。首次请求会自动建表并写入演示数据，不需要额外手工迁移。
-5. 如果本地要用同一个 Turso 库：把环境变量写进 `.env.local`，运行 `npm run db:seed` 确认连通，再开 `npm run dev`。
+1. 在 Turso 创建 **libSQL** 数据库（不是新的 Turso Database 引擎），取得 URL 与读写 token。
+2. 本地临时设置 `TURSO_DATABASE_URL`、`TURSO_AUTH_TOKEN` 后运行 `npm run db:seed`，初始化表与种子数据。
+3. 把仓库推到 GitHub；在 Netlify 选择 **Add new project → Import an existing project → GitHub**，连接仓库并选择 `main`。
+4. 填入上面的环境变量；Framework 会自动识别为 Next.js，构建命令使用默认的 `npm run build`。
+5. Deploy。成功后可执行 `netlify open:site` 打开站点；之后每次推送 `main` 都会自动重新部署。
 
-**重要**：不要把本地 `data/conduit.db` 当作 Vercel 的持久数据库，serverless 实例的文件系统是临时的。线上必须使用 Turso（或其他 libSQL 兼容服务）。
+### 本次部署踩坑记录
 
-> 当前状态：待授权部署。部署完成后把线上地址加到本 README 顶部，并把“在线 Demo”写进简历。
-
-### 生成 JWT_SECRET
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
+- 本机 Windows 直接执行 `netlify deploy --build` 时，Next 16 的 standalone 输出包含目录联接（junction）；`@netlify/plugin-nextjs` 在复制 node_modules 时尝试创建符号链接，触发 `EPERM`。最终改为**连接 GitHub，由 Netlify 在 Linux 云端构建**，问题消失。
+- 线上访问后先在 Turso 建表/写入种子，再用真实浏览器执行了生产冒烟（登录、发文章、评论、点赞、关注、搜索、草稿恢复），避免“构建成功但运行时报错”。
 
 ## 一周迭代记录（实际交付）
 
@@ -219,7 +227,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 - **D4**：接入官方 E2E，修掉严格选择器冲突、登出重定向竞态、导航与分页边界
 - **D5**：关键词搜索、编辑器草稿自动保存、错误/加载/空状态、移动端响应式
 - **D6**：Vitest 单元/API 测试、GitHub Actions、README、演示截图、部署配置
-- **D7**：待办：账号授权后的线上部署、演示视频录制、带练与模拟面试
+- **D7**：Netlify + Turso 上线，线上冒烟通过；待办：2 分钟演示视频、带练与模拟面试
 
 ## 简历写法
 
@@ -234,10 +242,9 @@ JWT、Playwright、Vitest、GitHub Actions
   标题变更时自动生成去重 slug，文章列表不返回正文以减小响应体。
 - 接入 RealWorld 官方 Playwright E2E 套件（fullstack 模式），75 个用例通过、0 失败；
   编写 15 个 Vitest 单元与 API 集成测试；GitHub Actions 执行类型检查、单测、构建与 E2E。
-- 实现编辑器草稿本地自动保存/恢复与关键词搜索，完成响应式界面；支持 Vercel + Turso 部署。
+- 实现编辑器草稿本地自动保存/恢复与关键词搜索，完成响应式界面；
+  已部署至 Netlify + Turso，在线 Demo：https://conduit-lidream186.netlify.app。
 ```
-
-> 最后一条中的 “支持 Vercel + Turso 部署” 可在真正上线后改成 “已部署至 Vercel + Turso，在线 Demo：<url>”。不要提前写“已上线”。
 
 ## 面试可以讲什么
 
@@ -246,7 +253,7 @@ JWT、Playwright、Vitest、GitHub Actions
 - 文章列表为什么单独做标签查询而不是 N+1？标题重复时如何保证 slug 唯一？
 - 接官方 E2E 时发现了哪些真实问题（严格模式多元素、登出后重定向竞态、page/form 竞态）？
 - 如果数据量到百万级，关键词 `INSTR` 搜索要如何换成 FTS5 或外部搜索引擎？
-- 为什么 Vercel 上不能用本地 SQLite 文件？Turso 的 libSQL 协议解决了什么？
+- 为什么 Netlify/Vercel 这类 serverless 平台不能用本地 SQLite 文件？Turso 的 libSQL 协议解决了什么？
 
 ## 已知边界与下一步
 
@@ -254,7 +261,7 @@ JWT、Playwright、Vitest、GitHub Actions
 - 未实现邮箱验证、找回密码、限流、图片上传、富文本编辑器。
 - 草稿只保存在本机浏览器（localStorage），不同设备不同步。
 - 官方 Hurl/Bruno API 套件尚未纳入 CI。
-- 线上部署与简历投递尚未完成。
+- 2 分钟演示视频尚未录制；模拟面试与带练待进行。
 
 ## 许可
 
